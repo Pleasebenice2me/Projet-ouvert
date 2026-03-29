@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600&family=Dancing+Script&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <meta charset="UTF-8" />
+    <title>Énigme Scientifique</title>
+    <style>
+        *, html, body {
+            margin: 0;
+            padding: 0;
+            border: 0;
+            box-sizing: border-box;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #ff3388, #ff862a);
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            font-family: 'Quicksand', sans-serif;
+            color: white;
+            overflow-x: hidden;
+        }
+
+        .center {
+            width: 90%;
+            max-width: 850px;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            z-index: 10;
+        }
+
+        #toggle-dark-mode {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            background-color: rgba(255, 255, 255, 0.8);
+            color: #ff69b4;
+            cursor: pointer;
+            font-family: 'Quicksand', sans-serif;
+            z-index: 100;
+        }
+
+        h1 {
+            font-family: 'Dancing Script', cursive;
+            font-size: 100px;
+            background-color: rgba(255, 255, 255, 0.5);
+            padding: 20px 50px;
+            border: 4px dashed #ffffff;
+            border-radius: 20px;
+            display: inline-block;
+            text-shadow: 2px 2px 0 #ff69b4;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .riddle-container {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 40px;
+            border-radius: 30px;
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        .hint {
+            font-size: 26px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            font-weight: 400;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+
+        #answer-input {
+            font-size: 24px;
+            padding: 15px;
+            width: 60%;
+            border-radius: 12px;
+            border: 3px solid transparent;
+            outline: none;
+            background: rgba(255, 255, 255, 0.95);
+            color: #333;
+            text-align: center;
+            transition: all 0.3s;
+        }
+
+        #answer-input:focus {
+            border-color: #ff69b4;
+            box-shadow: 0 0 15px rgba(255, 105, 180, 0.5);
+        }
+
+        #submit-btn {
+            font-size: 22px;
+            padding: 15px 40px;
+            border: none;
+            border-radius: 12px;
+            background-color: #ffffff;
+            color: #ff69b4;
+            cursor: pointer;
+            margin-top: 25px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: transform 0.2s, background-color 0.2s;
+        }
+
+        #submit-btn:hover {
+            transform: scale(1.05);
+            background-color: #fff0f5;
+        }
+
+        #result-msg {
+            margin-top: 30px;
+            font-size: 28px;
+            font-weight: 600;
+            line-height: 1.4;
+            min-height: 60px;
+        }
+
+        .next-step {
+            color: #fff;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 15px;
+            display: inline-block;
+            font-size: 22px;
+        }
+
+        /* Dark Mode */
+        body.dark-mode {
+            background: linear-gradient(135deg, #161280, #1e0025);
+        }
+        body.dark-mode .riddle-container {
+            background: rgba(0, 0, 0, 0.4);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+        body.dark-mode #toggle-dark-mode {
+            background-color: #333;
+            color: #fff;
+        }
+
+        canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body>
+    <button id="toggle-dark-mode">🌙 Mode Nuit</button>
+
+    <div class="center">
+        <h1 id="main-title">Énigme Scientifique</h1>
+        
+        <div class="riddle-container">
+            <p class="hint">
+                Une pionnière légendaire, seule femme à avoir décroché deux prix Nobel, Marie Curie, a arraché cet élément aux secrets de la matière. <br>
+                <strong>Saurez-vous l'identifier sur le tableau périodique pour déverrouiller la suite ?</strong>
+            </p>
+            
+            <input type="text" id="answer-input" placeholder="Entrez le nom de l'élément..." autocomplete="off"/>
+            <br>
+            <button id="submit-btn">DÉCODER</button>
+            
+            <div id="result-msg"></div>
+        </div>
+    </div>
+
+    <canvas id="stars-canvas"></canvas>
+    <canvas id="clouds-canvas"></canvas>
+    <canvas id="sunrays-canvas"></canvas>
+
+    <script>
+        const input = document.getElementById('answer-input');
+        const submitBtn = document.getElementById('submit-btn');
+        const resultMsg = document.getElementById('result-msg');
+        const darkModeBtn = document.getElementById('toggle-dark-mode');
+        const title = document.getElementById('main-title');
+        
+        let darkMode = false;
+
+        function checkAnswer() {
+            const val = input.value.trim().toLowerCase();
+            if (val === "radium") {
+                resultMsg.innerHTML = `
+                    <div style="color: #fff;">
+                        ✨ <strong>FÉLICITATIONS !</strong> ✨<br>
+                        Vous avez bravé la première épreuve avec succès. Mais restez sur vos gardes, 2 autres défis vous attendent encore...<br>
+                        <div class="next-step">📍 Prochaine étape : Partez à la découverte des femmes de l'<strong>IMT Nord Europe</strong> !</div>
+                    </div>
+                `;
+                launchConfetti();
+                input.style.borderColor = "#4CAF50";
+                input.disabled = true;
+                submitBtn.style.display = "none";
+            } else if (val === "") {
+                resultMsg.innerHTML = "Le silence ne vous mènera nulle part... Entrez une réponse ! 🔍";
+            } else {
+                resultMsg.innerHTML = "L'élément reste instable... Ce n'est pas la bonne réponse. Réessayez ! ⚗️";
+                input.style.borderColor = "red";
+                // Petit effet de secousse
+                input.style.transform = "translateX(10px)";
+                setTimeout(() => input.style.transform = "translateX(-10px)", 50);
+                setTimeout(() => input.style.transform = "translateX(0)", 100);
+            }
+        }
+
+        function launchConfetti() {
+            const duration = 3 * 1000;
+            const end = Date.now() + duration;
+
+            (function frame() {
+                confetti({
+                    particleCount: 5,
+                    angle: 60,
+                    spread: 55,
+                    origin: { x: 0 },
+                    colors: ['#ff3388', '#ffffff']
+                });
+                confetti({
+                    particleCount: 5,
+                    angle: 120,
+                    spread: 55,
+                    origin: { x: 1 },
+                    colors: ['#ff862a', '#ffffff']
+                });
+
+                if (Date.now() < end) {
+                    requestAnimationFrame(frame);
+                }
+            }());
+        }
+
+        submitBtn.addEventListener('click', checkAnswer);
+        input.addEventListener('keypress', (e) => { if (e.key === 'Enter') checkAnswer(); });
+
+        // --- VISUALS ---
+        const starsCanvas = document.getElementById('stars-canvas');
+        const starsCtx = starsCanvas.getContext('2d');
+        const cloudsCanvas = document.getElementById('clouds-canvas');
+        const cloudsCtx = cloudsCanvas.getContext('2d');
+        const sunraysCanvas = document.getElementById('sunrays-canvas');
+        const sunraysCtx = sunraysCanvas.getContext('2d');
+
+        let stars = [], clouds = [], sunraysAngle = 0;
+        const cloudImage = new Image();
+        cloudImage.src = 'https://pngimg.com/uploads/cloud/cloud_PNG9.png';
+
+        function init() {
+            starsCanvas.width = cloudsCanvas.width = sunraysCanvas.width = window.innerWidth;
+            starsCanvas.height = cloudsCanvas.height = sunraysCanvas.height = window.innerHeight;
+            stars = [];
+            for (let i = 0; i < 80; i++) {
+                stars.push({ x: Math.random() * starsCanvas.width, y: Math.random() * starsCanvas.height, radius: Math.random() * 1.5, velocity: Math.random() * 0.3 + 0.1 });
+            }
+            clouds = [];
+            for (let i = 0; i < 5; i++) {
+                clouds.push({ x: Math.random() * cloudsCanvas.width, y: Math.random() * (cloudsCanvas.height * 0.3), speed: Math.random() * 0.2 + 0.05, size: Math.random() * 200 + 200 });
+            }
+        }
+
+        function animate() {
+            if (darkMode) {
+                starsCtx.clearRect(0, 0, starsCanvas.width, starsCanvas.height);
+                starsCtx.fillStyle = "#ffffff";
+                for (let star of stars) {
+                    starsCtx.beginPath();
+                    starsCtx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                    starsCtx.fill();
+                    star.y += star.velocity;
+                    if (star.y > starsCanvas.height) star.y = 0;
+                }
+            } else {
+                cloudsCtx.clearRect(0, 0, cloudsCanvas.width, cloudsCanvas.height);
+                for (let cloud of clouds) {
+                    cloudsCtx.globalAlpha = 0.4;
+                    cloudsCtx.drawImage(cloudImage, cloud.x, cloud.y, cloud.size, cloud.size * 0.6);
+                    cloud.x += cloud.speed;
+                    if (cloud.x > cloudsCanvas.width) cloud.x = -cloud.size;
+                }
+                sunraysCtx.clearRect(0, 0, sunraysCanvas.width, sunraysCanvas.height);
+                sunraysCtx.save();
+                sunraysCtx.translate(sunraysCanvas.width + 100, 100);
+                sunraysCtx.rotate(sunraysAngle);
+                for (let i = 0; i < 10; i++) {
+                    sunraysCtx.beginPath();
+                    sunraysCtx.moveTo(0, 0);
+                    sunraysCtx.lineTo(2000, 0);
+                    sunraysCtx.strokeStyle = `rgba(255, 255, 200, 0.15)`;
+                    sunraysCtx.lineWidth = 60;
+                    sunraysCtx.stroke();
+                    sunraysCtx.rotate((Math.PI * 2) / 10);
+                }
+                sunraysCtx.restore();
+                sunraysAngle += 0.001;
+            }
+            requestAnimationFrame(animate);
+        }
+
+        darkModeBtn.addEventListener('click', () => {
+            darkMode = !darkMode;
+            document.body.classList.toggle('dark-mode', darkMode);
+            darkModeBtn.textContent = darkMode ? '☀️ Mode Jour' : '🌙 Mode Nuit';
+        });
+
+        window.addEventListener('resize', init);
+        init();
+        animate();
+    </script>
+</body>
+</html>
